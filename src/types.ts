@@ -44,9 +44,7 @@ export interface IslandData {
   badge: string;
 }
 
-export type ViewMode = '3d' | '2d';
-
-export type CloudTheme = 'sunrise' | 'daylight' | 'night';
+export type CloudTheme = 'daylight' | 'night';
 
 export interface IncidentState {
   isActive: boolean;

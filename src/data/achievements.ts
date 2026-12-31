@@ -23,7 +23,6 @@ export const achievements: Achievement[] = [
     issuer: "Google Digital Garage",
     date: "August 2021",
     description: "Certification in digital marketing fundamentals including SEO, SEM, and analytics.",
-    link: "https://learndigital.withgoogle.com/link/JZF776CNN",
     category: "certification",
   },
   {
@@ -86,7 +85,6 @@ export const achievements: Achievement[] = [
     issuer: "University of Moratuwa",
     date: "January 2023",
     description: "Learned ESP32, IoT, C++, Node-RED, PCB Design, and EasyEDA for embedded systems.",
-    link: "https://www.linkedin.com/",
     category: "certification",
   },
   {
@@ -106,7 +104,6 @@ export const achievements: Achievement[] = [
     issuer: "University of Kelaniya",
     date: "September 2023",
     description: "Led Team BioNex to semi-finals in my first hackathon experience at HackX 2023.",
-    linkedInPost: "https://www.linkedin.com/",
     detailedDescription: "Advanced to the semi-finals at HackX 2023, organized by University of Kelaniya. This was my first hackathon experience, and leading Team BioNex to the semi-finals marked an important milestone in my journey as a developer and team leader.",
     achievements: [
       "First hackathon experience",
@@ -169,7 +166,6 @@ export const achievements: Achievement[] = [
     issuer: "Google Cloud",
     date: "May 2024",
     description: "Introduction to Large Language Models (LLMs) and their applications.",
-    link: "https://www.linkedin.com/",
     category: "certification",
   },
   {
@@ -178,7 +174,6 @@ export const achievements: Achievement[] = [
     issuer: "Google Cloud",
     date: "May 2024",
     description: "Foundational understanding of Generative AI concepts and applications.",
-    link: "https://www.linkedin.com/",
     category: "certification",
   },
   {
@@ -187,7 +182,6 @@ export const achievements: Achievement[] = [
     issuer: "Yarl IT Hub",
     date: "August 2024",
     description: "Led Team Bughugs to 19th place among 54 finalists and 42nd in prelims (100+ teams).",
-    linkedInPost: "https://www.linkedin.com/",
     detailedDescription: "Led Team Bughugs to a strong 19th place finish among 54 finalists at CodeStorm 2024, organized by Yarl IT Hub. Out of over 100 teams in preliminaries, we secured 42nd place to advance to finals, demonstrating consistent competitive programming performance.",
     achievements: [
       "Qualified from 100+ teams in preliminaries (42nd place)",
@@ -205,7 +199,6 @@ export const achievements: Achievement[] = [
     issuer: "Amazon Web Services (AWS)",
     date: "September 2024",
     description: "Learned prompt engineering with Amazon Bedrock, Generative AI, and Amazon Q.",
-    link: "https://www.linkedin.com/",
     category: "certification",
   },
   {
@@ -214,7 +207,6 @@ export const achievements: Achievement[] = [
     issuer: "IEEE Student Branch University of Jaffna",
     date: "October 2024",
     description: "Achieved 3rd place with Team Jokers at YarlXtreme 2024 hackathon.",
-    linkedInPost: "https://www.linkedin.com/",
     detailedDescription: "Secured 3rd place at YarlXtreme 2024, an intensive hackathon organized by IEEE Student Branch at University of Jaffna. Team Jokers built an impressive solution that showcased technical prowess and innovative problem-solving.",
     achievements: [
       "Won 3rd place among competing teams",
@@ -244,6 +236,30 @@ export const achievements: Achievement[] = [
     category: "certification",
   },
   {
+    id: "cert-22",
+    title: "Innovate with Ballerina Coding Challenge 2025",
+    issuer: "WSO2",
+    date: "October 2025",
+    description: "Certificate for the Innovate with Ballerina 2025 coding challenge, where Team GenAlphaZ built Lanka Blood Donate.",
+    category: "certification",
+  },
+  {
+    id: "cert-23",
+    title: "Salesforce Certified Platform Foundations",
+    issuer: "Salesforce",
+    date: "January 2026",
+    description: "Certified in the foundations of the Salesforce Platform.",
+    category: "certification",
+  },
+  {
+    id: "cert-24",
+    title: "Linux System Administration and DevOps Engineering",
+    issuer: "WSO2",
+    date: "March 2026",
+    description: "Completed the WSO2 course on Linux system administration and DevOps engineering, including a team real estate management project.",
+    category: "certification",
+  },
+  {
     id: "cert-20",
     title: "AWS Certified Cloud Practitioner",
     issuer: "Amazon Web Services (AWS)",
@@ -269,7 +285,6 @@ export const achievements: Achievement[] = [
     issuer: "Kananiyam 2025 Vol. 06 (Computer Society Magazine)",
     date: "February 2025",
     description: "Article published on pages 38-39 (hardcopy) and 44-45 (softcopy) about the tech meetup culture in Sri Lanka. Kananiyam returned after 6 years, celebrating 30 years of CompSoc UoJ.",
-    link: "https://www.linkedin.com/",
     category: "publication",
   },
   {
@@ -278,7 +293,23 @@ export const achievements: Achievement[] = [
     issuer: "IEEENews@UoJ Annual Newsletter 2023 Vol. III",
     date: "June 2025",
     description: "Article published on page 25 (ISSN 2806-531X) about automating WhatsApp using Python's PyWhatKit library.",
-    link: "https://www.linkedin.com/",
+    category: "publication",
+  },
+  {
+    id: "pub-3",
+    title: "AWS Cloud Clubs",
+    issuer: "Kananiyam 2026 Vol. 07 (Department of Computer Science, University of Jaffna)",
+    date: "March 2026",
+    description: "Article on AWS Cloud Clubs published in Kananiyam 2026 (Vol. 07, ISSN 3084-8881), the annual newsletter of the Department of Computer Science, University of Jaffna.",
+    category: "publication",
+  },
+  {
+    id: "pub-4",
+    title: "AWS Community Pocketbook 2026 (Worldwide Edition)",
+    issuer: "AWS Community Philippines",
+    date: "December 2026",
+    description: "Featured on pages 26-27 of the first Worldwide Edition, released at AWS re:Invent 2026, sharing my journey as the founding AWS Student Builder Group Leader at the University of Jaffna. The only contributor from Sri Lanka and one of two student community leaders among 20 community voices from 13 countries. A community-driven initiative, not officially endorsed by AWS.",
+    link: "https://go.awsug.ph/pocketbook2026global",
     category: "publication",
   },
   {
@@ -287,7 +318,6 @@ export const achievements: Achievement[] = [
     issuer: "Computer Science Department, University of Jaffna",
     date: "August 2025",
     description: "Qualified as a finalist in UOJ Coders v4.0 competitive programming challenge.",
-    linkedInPost: "https://www.linkedin.com/",
     detailedDescription: "Advanced to the finals of UOJ Coders v4.0, a prestigious competitive programming challenge organized by the Computer Science Department at University of Jaffna. Competed against talented programmers and solved challenging algorithmic problems.",
     achievements: [
       "Qualified for finals round",
@@ -303,7 +333,6 @@ export const achievements: Achievement[] = [
     issuer: "IEEE Computer Society IIT",
     date: "September 2025",
     description: "Reached finals with Team Flux Fighters at Coderally 6.0 Intermediate Tier.",
-    linkedInPost: "https://www.linkedin.com/",
     detailedDescription: "Qualified as a finalist in Coderally 6.0 Intermediate Tier, a competitive programming competition organized by IEEE Computer Society IIT. Team Flux Fighters demonstrated strong problem-solving skills and algorithmic thinking throughout the competition.",
     achievements: [
       "Qualified for finals in intermediate tier",
@@ -320,7 +349,6 @@ export const achievements: Achievement[] = [
     issuer: "Yarl Salesforce Ohana",
     date: "September 2025",
     description: "Won 1st place with Team Code Rangers at HackForce 25 hackathon.",
-    linkedInPost: "https://www.linkedin.com/",
     detailedDescription: "Secured 1st place at HackForce 25, a prestigious hackathon organized by Yarl Salesforce Ohana. Our team, Code Rangers, developed an innovative solution that impressed the judges with its creativity, technical excellence, and practical implementation.",
     achievements: [
       "Developed innovative solution under time constraints",
@@ -336,8 +364,8 @@ export const achievements: Achievement[] = [
     title: "Best Performing Project Coordinator - 2025/26",
     issuer: "IEEE Young Professionals Sri Lanka",
     date: "February 2026",
-    description: "Awarded Best Performing Project Coordinator - 2025/26 by IEEE Young Professionals Sri Lanka for exceptional leadership and coordination.",
-    detailedDescription: "Recognised as the Best Performing Project Coordinator - 2025/26 by IEEE Young Professionals Sri Lanka for outstanding contribution, teamwork, and project execution across volunteer initiatives.",
+    description: "Recognised as one of the Best Performing Project Coordinators at the IEEE YPSL Summit 2025 by IEEE Young Professionals Sri Lanka.",
+    detailedDescription: "Recognised as one of the Best Performing Project Coordinators for 2025/26 at the IEEE YPSL Summit 2025 by IEEE Young Professionals Sri Lanka for outstanding contribution, teamwork, and project execution across volunteer initiatives.",
     achievements: [
       "Awarded Best Performing Project Coordinator - 2025/26",
       "Recognised for exceptional volunteer leadership and milestone delivery",

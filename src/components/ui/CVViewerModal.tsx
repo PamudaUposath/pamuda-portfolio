@@ -19,7 +19,7 @@ interface CVViewerModalProps {
 export const CVViewerModal: React.FC<CVViewerModalProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
-  const cvPdfUrl = '/cv/Pamuda-Sep-2026-public.pdf';
+  const cvPdfUrl = siteConfig.cvUrl;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md animate-fade-in font-body">

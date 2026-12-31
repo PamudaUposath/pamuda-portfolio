@@ -3,9 +3,6 @@ import {
   Layout,
   Volume2,
   VolumeX,
-  Sun,
-  Moon,
-  Sunrise,
   Menu,
   X,
   Sparkles,
@@ -23,13 +20,18 @@ import {
   Compass,
   FileText,
   ChevronUp,
+  Gauge,
 } from 'lucide-react';
-import type { IslandId, ViewMode, CloudTheme } from '../../types';
+import type { IslandId, CloudTheme } from '../../types';
+import { DayNightToggle } from './DayNightToggle';
+import { siteConfig } from '../../data/siteConfig';
 import { navigationConfig } from '../../data/navigationConfig';
+import { qualityStore, useQualityChoice, useQualityTier, type QualityChoice } from '../../hooks/useQuality';
+
+const QUALITY_CHOICES: QualityChoice[] = ['auto', 'high', 'medium', 'low'];
+const QUALITY_LABELS: Record<QualityChoice, string> = { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' };
 
 interface CloudNavbarProps {
-  viewMode: ViewMode;
-  onToggleViewMode: () => void;
   activeIsland: IslandId | null;
   onSelectIsland: (id: IslandId) => void;
   onOpenGame: () => void;
@@ -52,8 +54,6 @@ interface CloudNavbarProps {
 }
 
 export const CloudNavbar: React.FC<CloudNavbarProps> = ({
-  viewMode,
-  onToggleViewMode,
   activeIsland,
   onSelectIsland,
   onOpenGame,
@@ -66,7 +66,7 @@ export const CloudNavbar: React.FC<CloudNavbarProps> = ({
   onToggleAudio,
   onReplayAudio,
   onToggleMute,
-  theme = 'sunrise',
+  theme = 'daylight',
   onThemeChange,
   onOpenCV,
   onOpenTour,
@@ -78,6 +78,10 @@ export const CloudNavbar: React.FC<CloudNavbarProps> = ({
     }
     return false;
   });
+
+  const quality = useQualityChoice();
+  const qualityTier = useQualityTier();
+  const nextQuality = QUALITY_CHOICES[(QUALITY_CHOICES.indexOf(quality) + 1) % QUALITY_CHOICES.length];
 
   // Icon mapping for top primary navigation items
   const getNavIcon = (id: IslandId) => {
@@ -137,7 +141,7 @@ export const CloudNavbar: React.FC<CloudNavbarProps> = ({
                   }}
                 />
               </div>
-              <div className="text-left">
+              <div className="text-left md:max-xl:hidden">
                 <div className="font-display font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
                   Pamuda's World
                 </div>
@@ -162,14 +166,14 @@ export const CloudNavbar: React.FC<CloudNavbarProps> = ({
                   <button
                     key={item.id}
                     onClick={() => handleSelect(item.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                    className={`px-2 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
                       isActive
                         ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/30 border border-sky-300/40 scale-105'
                         : 'text-slate-200 hover:text-white hover:bg-slate-800/80'
                     }`}
                     title={`${item.destination}`}
                   >
-                    {getNavIcon(item.id)}
+                    <span className="hidden 2xl:inline">{getNavIcon(item.id)}</span>
                     <span>{item.label}</span>
                   </button>
                 );
@@ -180,47 +184,19 @@ export const CloudNavbar: React.FC<CloudNavbarProps> = ({
           {/* ==================== TOP RIGHT: CONTROLS (THEME, AUDIO, VIEW PORTFOLIO) ==================== */}
           <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto shrink-0">
 
-            {/* Compact Theme Controls (Desktop/Tablet) */}
-            {onThemeChange && (
-              <div className="hidden lg:flex items-center glass-panel p-1 rounded-xl border border-white/10 gap-0.5 bg-slate-950/70 shadow">
-                <button
-                  onClick={() => onThemeChange('sunrise')}
-                  className={`p-1.5 rounded-lg text-xs transition ${
-                    theme === 'sunrise'
-                      ? 'bg-amber-500/30 text-amber-300 font-bold shadow'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                  title="Sunrise / Sunset Theme (Auto-switched by local timezone: 5-9 AM & 5-8 PM)"
-                  aria-label="Sunrise Theme"
-                >
-                  <Sunrise className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => onThemeChange('daylight')}
-                  className={`p-1.5 rounded-lg text-xs transition ${
-                    theme === 'daylight'
-                      ? 'bg-sky-500/30 text-sky-300 font-bold shadow'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                  title="Daylight Theme (Auto-switched by local timezone: 9 AM - 5 PM)"
-                  aria-label="Daylight Theme"
-                >
-                  <Sun className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => onThemeChange('night')}
-                  className={`p-1.5 rounded-lg text-xs transition ${
-                    theme === 'night'
-                      ? 'bg-indigo-500/30 text-indigo-300 font-bold shadow'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                  title="Night Theme (Auto-switched by local timezone: 8 PM - 5 AM)"
-                  aria-label="Night Theme"
-                >
-                  <Moon className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+            {/* Day/Night switch (Desktop/Tablet) */}
+            {onThemeChange && <DayNightToggle theme={theme} onChange={onThemeChange} className="hidden md:inline-flex" />}
+
+            {/* Graphics quality: cycles Auto, High, Medium, Low */}
+            <button
+              onClick={() => qualityStore.setChoice(nextQuality)}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold glass-panel bg-slate-950/70 hover:bg-slate-800 text-slate-300 hover:text-white border border-white/10 transition shadow"
+              title={`Graphics quality: ${QUALITY_LABELS[quality]}${quality === 'auto' ? ` (now ${QUALITY_LABELS[qualityTier]})` : ''}. Click for ${QUALITY_LABELS[nextQuality]}.`}
+              aria-label={`Graphics quality ${QUALITY_LABELS[quality]}. Switch to ${QUALITY_LABELS[nextQuality]}`}
+            >
+              <Gauge className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">{QUALITY_LABELS[quality]}</span>
+            </button>
 
             {/* Single Unified Audio Control Button: Shows Unmute or Mute, with solid visible filling in #fa6506 and pulse when muted */}
             <button
@@ -236,12 +212,12 @@ export const CloudNavbar: React.FC<CloudNavbarProps> = ({
               {isAudioMuted ? (
                 <>
                   <VolumeX className="w-3.5 h-3.5 text-white shrink-0 stroke-[2.5]" />
-                  <span className="font-extrabold text-white">Unmute</span>
+                  <span className="font-extrabold text-white md:max-lg:hidden">Unmute</span>
                 </>
               ) : (
                 <>
                   <Volume2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                  <span className="font-bold text-sky-300">Mute</span>
+                  <span className="font-bold text-sky-300 md:max-lg:hidden">Mute</span>
                 </>
               )}
             </button>
@@ -255,21 +231,23 @@ export const CloudNavbar: React.FC<CloudNavbarProps> = ({
                 aria-label="Launch Guided 3D Navigation Tour"
               >
                 <Compass className="w-3.5 h-3.5 text-sky-400" />
-                <span>Tour</span>
+                <span className="hidden xl:inline">Tour</span>
               </button>
             )}
 
             {/* View Portfolio Button (Prominent & Accessible on desktop/tablet, available in bottom menu on mobile) */}
-            <button
-              onClick={onToggleViewMode}
+            <a
+              href={siteConfig.portfolio2dUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="hidden md:inline-flex btn-primary text-xs py-2 px-3 sm:px-4 items-center gap-1.5 shadow-lg hover:scale-105 active:scale-95 transition-transform shrink-0"
-              title={viewMode === '3d' ? 'Switch to 2D Portfolio Mode' : "Switch to Pamuda's World 3D"}
+              title="Open the 2D portfolio in a new tab"
             >
               <Layout className="w-3.5 h-3.5" />
-              <span className="font-bold">
-                {viewMode === '3d' ? 'View Portfolio' : "Enter 3D World"}
+              <span className="font-bold md:max-lg:hidden">
+                View Portfolio
               </span>
-            </button>
+            </a>
 
             {/* Desktop Navigation Hamburger (Hidden on mobile since center bottom button is primary) */}
             <button
@@ -442,43 +420,44 @@ export const CloudNavbar: React.FC<CloudNavbarProps> = ({
                 </button>
               </div>
 
-              {/* Theme Switcher in Mobile Drawer */}
+              {/* Day/Night switch in Mobile Drawer */}
               {onThemeChange && (
-                <div className="grid grid-cols-3 gap-1.5 pt-1">
-                  <button
-                    onClick={() => onThemeChange('sunrise')}
-                    className={`py-1.5 rounded-lg text-xs font-semibold ${theme === 'sunrise' ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-900 text-slate-300'}`}
-                  >
-                    Sunrise
-                  </button>
-                  <button
-                    onClick={() => onThemeChange('daylight')}
-                    className={`py-1.5 rounded-lg text-xs font-semibold ${theme === 'daylight' ? 'bg-sky-500 text-white font-bold' : 'bg-slate-900 text-slate-300'}`}
-                  >
-                    Daylight
-                  </button>
-                  <button
-                    onClick={() => onThemeChange('night')}
-                    className={`py-1.5 rounded-lg text-xs font-semibold ${theme === 'night' ? 'bg-indigo-500 text-white font-bold' : 'bg-slate-900 text-slate-300'}`}
-                  >
-                    Night
-                  </button>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-xs text-slate-300 font-medium">Day or night</span>
+                  <DayNightToggle theme={theme} onChange={onThemeChange} className="min-h-11 px-3" />
                 </div>
               )}
+
+              {/* Graphics Quality in Mobile Drawer */}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-xs text-slate-300 font-medium">Graphics</span>
+                <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Graphics quality">
+                  {QUALITY_CHOICES.map((choice) => (
+                    <button
+                      key={choice}
+                      onClick={() => qualityStore.setChoice(choice)}
+                      aria-pressed={quality === choice}
+                      className={`px-2 py-1.5 rounded-lg text-xs font-semibold ${quality === choice ? 'bg-sky-500 text-white font-bold' : 'bg-slate-900 text-slate-300'}`}
+                    >
+                      {QUALITY_LABELS[choice]}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* View Portfolio Mode Switch (Mobile Drawer) */}
             <div className="pt-2 border-t border-white/10">
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  onToggleViewMode();
-                }}
+              <a
+                href={siteConfig.portfolio2dUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsMobileMenuOpen(false)}
                 className="w-full py-2.5 px-4 rounded-2xl btn-primary text-xs font-bold flex items-center justify-center gap-2 shadow-lg"
               >
                 <Layout className="w-4 h-4" />
-                <span>{viewMode === '3d' ? 'Switch to 2D Executive Portfolio' : "Enter Pamuda's World 3D"}</span>
-              </button>
+                <span>View 2D Portfolio</span>
+              </a>
             </div>
 
             {/* Quick Actions in Mobile Drawer */}

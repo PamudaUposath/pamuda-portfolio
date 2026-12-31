@@ -1,16 +1,15 @@
 import React from 'react';
-import { ArrowRight, Play, ExternalLink, Award, Users, Cloud, Compass } from 'lucide-react';
+import { siteConfig } from '../../data/siteConfig';
+import { ArrowRight, Play, ExternalLink, Award, Users, Cloud, Compass, BookOpen, Mic } from 'lucide-react';
 
 interface HeroOverlayProps {
   onEnter3D: () => void;
-  onEnter2D: () => void;
   onOpenJourney: () => void;
   onStartTour?: () => void;
 }
 
 export const HeroOverlay: React.FC<HeroOverlayProps> = ({
   onEnter3D,
-  onEnter2D,
   onOpenJourney,
   onStartTour,
 }) => {
@@ -25,7 +24,7 @@ export const HeroOverlay: React.FC<HeroOverlayProps> = ({
       {/* Cinematic Centered Welcome Panel */}
       <aside
         aria-label="Welcome to Pamuda's World"
-        className="pointer-events-auto w-full max-w-md sm:max-w-lg lg:max-w-[540px] max-h-[90vh] overflow-y-auto rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 lg:p-8 bg-[#0F172A]/92 backdrop-blur-2xl border border-sky-400/30 shadow-[0_25px_70px_rgba(0,0,0,0.85),0_0_40px_rgba(2,132,199,0.25)] transition-all duration-300 animate-fade-in text-center space-y-3.5 sm:space-y-4"
+        className="pointer-events-auto w-full max-w-md sm:max-w-lg lg:max-w-[540px] max-h-[90vh] overflow-y-auto rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 lg:p-8 bg-[#0F172A]/[0.92] backdrop-blur-2xl border border-sky-400/30 shadow-[0_25px_70px_rgba(0,0,0,0.85),0_0_40px_rgba(2,132,199,0.25)] transition-all duration-300 animate-fade-in text-center space-y-3.5 sm:space-y-4"
       >
         {/* Header: Original P Logo + Introduction Badge */}
         <div className="flex items-center justify-center gap-2.5 sm:gap-3">
@@ -57,14 +56,14 @@ export const HeroOverlay: React.FC<HeroOverlayProps> = ({
 
         {/* Short Introduction */}
         <p className="text-xs sm:text-sm text-slate-100 leading-relaxed font-medium text-center">
-          I am a Computer Science undergraduate at the University of Jaffna, Sri Lanka, passionate about software engineering, cloud computing, DevOps, and building reliable systems.
+          I am a Computer Science undergraduate at the University of Jaffna, Sri Lanka, passionate about software engineering, cloud computing, DevOps, and building reliable systems. My current research explores how monitoring baselines affect microservice failure detection.
         </p>
 
         {/* Professional Highlights (Verified & Compact Badges) */}
         <div className="pt-0.5 flex flex-wrap justify-center items-center gap-1.5 sm:gap-2">
           <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl bg-slate-900/95 border border-indigo-400/40 text-indigo-200 text-[10px] sm:text-[11px] font-semibold shadow-md">
             <Cloud className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-400 shrink-0" />
-            <span>Founding AWS Student Builder Group Leader at University of Jaffna</span>
+            <span>Founder and former leader, AWS Student Builder Group, University of Jaffna</span>
           </div>
 
           <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl bg-slate-900/95 border border-sky-400/40 text-sky-200 text-[10px] sm:text-[11px] font-semibold shadow-md">
@@ -79,7 +78,17 @@ export const HeroOverlay: React.FC<HeroOverlayProps> = ({
 
           <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl bg-slate-900/95 border border-amber-400/40 text-amber-200 text-[10px] sm:text-[11px] font-semibold shadow-md">
             <Award className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
-            <span>1x Salesforce certified</span>
+            <span>Salesforce Certified Platform Foundations</span>
+          </div>
+
+          <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl bg-slate-900/95 border border-emerald-400/40 text-emerald-200 text-[10px] sm:text-[11px] font-semibold shadow-md">
+            <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400 shrink-0" />
+            <span>Featured in AWS Community Pocketbook 2026</span>
+          </div>
+
+          <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl bg-slate-900/95 border border-sky-400/40 text-sky-200 text-[10px] sm:text-[11px] font-semibold shadow-md">
+            <Mic className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-sky-400 shrink-0" />
+            <span>AWS New Voices 2026</span>
           </div>
         </div>
 
@@ -109,14 +118,16 @@ export const HeroOverlay: React.FC<HeroOverlayProps> = ({
           )}
 
           {/* Secondary: View Portfolio */}
-          <button
-            onClick={onEnter2D}
+          <a
+            href={siteConfig.portfolio2dUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             className="px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-slate-900/95 hover:bg-slate-800 text-slate-100 hover:text-white border border-slate-600/80 hover:border-sky-400/60 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-slate-400"
-            aria-label="View 2D Executive Portfolio"
+            aria-label="View 2D Portfolio (opens in a new tab)"
           >
             <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
             <span>View 2D</span>
-          </button>
+          </a>
         </div>
 
         {/* Subtle Personal Journey Link */}

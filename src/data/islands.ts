@@ -1,4 +1,10 @@
 import { IslandData, islandNames } from '../types';
+import { achievements } from './achievements';
+import { projects } from './projects';
+import { skills } from './skills';
+
+const certificationCount = achievements.filter((a) => a.category === 'certification').length;
+const skillCount = Object.values(skills).flat().length;
 
 export const ISLANDS: IslandData[] = [
   // ==================== 1. CENTRAL ISLAND: HOME ISLAND (COLOMBO, SRI LANKA) ====================
@@ -25,7 +31,7 @@ export const ISLANDS: IslandData[] = [
     cameraPosition: [-18.5, 11.5, -3.0],
     cameraTarget: [-24.0, 3.2, -18.0],
     color: '#ff9900',
-    badge: '20 Projects',
+    badge: `${projects.length} Projects`,
   },
 
   // ==================== 3. UPPER MIDDLE-LEFT: SKILLS ISLAND ====================
@@ -38,7 +44,7 @@ export const ISLANDS: IslandData[] = [
     cameraPosition: [-5.0, 11.8, -4.5],
     cameraTarget: [-11.0, 3.5, -19.5],
     color: '#06b6d4',
-    badge: '80+ Skills',
+    badge: `${skillCount} Skills`,
   },
 
   // ==================== 4. UPPER MIDDLE-RIGHT: EXPERIENCE ISLAND ====================
@@ -129,7 +135,7 @@ export const ISLANDS: IslandData[] = [
     cameraPosition: [11.5, 9.5, 32.0],
     cameraTarget: [5.5, 1.2, 17.0],
     color: '#10b981',
-    badge: '21 Certifications',
+    badge: `${certificationCount} Certifications`,
   },
 
   // ==================== 11. LOWER RIGHT: CONTACT ISLAND ====================

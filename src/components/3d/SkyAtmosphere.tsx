@@ -1,292 +1,132 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Stars } from '@react-three/drei';
 import * as THREE from 'three';
-import { CloudTheme } from '../../types';
+import { useQuality } from '../../hooks/useQuality';
+import { applyMood, createSkyMaterial } from './atmosphere';
+import { live } from './dayNight';
+import { KEY_POSITION } from './dayNightConfig';
 
-interface SkyAtmosphereProps {
-  isIncidentActive: boolean;
-  isResolved: boolean;
-  theme?: CloudTheme;
+const SUN_DISTANCE = 420;
+
+/** Soft radial falloff: a small hot core inside a wide, faint glow. */
+function createGlowTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const image = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const r = Math.min(1, Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2));
+      const edge = (1 - r) * (1 - r);
+      const value = edge * (0.75 * Math.exp(-r * r * 260) + 0.25 * Math.exp(-r * 6));
+      const i = (y * size + x) * 4;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = Math.round(value * 255);
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return new THREE.CanvasTexture(canvas);
 }
 
-// Custom Celestial Atmospheric Sky Dome Shader
-const SkyDomeShader = {
-  uniforms: {
-    topColor: { value: new THREE.Color('#0284c7') },
-    midColor: { value: new THREE.Color('#7dd3fc') },
-    bottomColor: { value: new THREE.Color('#fed7aa') },
-    groundColor: { value: new THREE.Color('#bae6fd') },
-    sunColor: { value: new THREE.Color('#fef08a') },
-    sunPosition: { value: new THREE.Vector3(50, 32, -30).normalize() },
-    offset: { value: 30 },
-    exponent: { value: 0.65 },
-  },
-  vertexShader: `
-    varying vec3 vWorldPosition;
-    varying vec3 vSunDirection;
-    uniform vec3 sunPosition;
+export const SkyAtmosphere: React.FC = () => {
+  const skyRef = useRef<THREE.Group>(null);
+  const sunRef = useRef<THREE.Sprite>(null);
+  const keyRef = useRef<THREE.DirectionalLight>(null);
+  const rimRef = useRef<THREE.DirectionalLight>(null);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const fogRef = useRef<THREE.Fog>(null);
 
-    void main() {
-      vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-      vWorldPosition = worldPosition.xyz;
-      vSunDirection = normalize(sunPosition);
-      gl_Position = projectionMatrix * viewMatrix * worldPosition;
-    }
-  `,
-  fragmentShader: `
-    uniform vec3 topColor;
-    uniform vec3 midColor;
-    uniform vec3 bottomColor;
-    uniform vec3 groundColor;
-    uniform vec3 sunColor;
-    varying vec3 vWorldPosition;
-    varying vec3 vSunDirection;
-    uniform float offset;
-    uniform float exponent;
+  const skyMaterial = useMemo(() => createSkyMaterial(live), []);
+  const glowTexture = useMemo(createGlowTexture, []);
+  const { shadowMapSize, shadowInterval } = useQuality();
+  const frame = useRef(0);
 
-    void main() {
-      vec3 viewDir = normalize(vWorldPosition);
-      float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y;
-      
-      vec3 sky;
-      if (h > 0.35) {
-        float f = clamp((h - 0.35) / 0.65, 0.0, 1.0);
-        sky = mix(midColor, topColor, pow(f, exponent));
-      } else if (h > 0.0) {
-        float f = clamp(h / 0.35, 0.0, 1.0);
-        sky = mix(bottomColor, midColor, pow(f, 0.8));
-      } else {
-        float f = clamp((h + 0.3) / 0.3, 0.0, 1.0);
-        sky = mix(groundColor, bottomColor, f);
-      }
+  useEffect(() => {
+    const shadow = keyRef.current?.shadow;
+    if (!shadow || shadow.mapSize.x === shadowMapSize) return;
+    shadow.mapSize.setScalar(shadowMapSize);
+    // Three only allocates a shadow map when there is none
+    shadow.map?.dispose();
+    shadow.map = null;
+  }, [shadowMapSize]);
 
-      float sunDot = max(dot(viewDir, vSunDirection), 0.0);
-      float sunGlow = pow(sunDot, 128.0) * 2.4;
-      float sunHalo = pow(sunDot, 6.0) * 0.6;
-      
-      sky += sunColor * (sunGlow + sunHalo);
+  useEffect(
+    () => () => {
+      skyMaterial.dispose();
+      glowTexture.dispose();
+    },
+    [skyMaterial, glowTexture]
+  );
 
-      gl_FragColor = vec4(sky, 1.0);
-    }
-  `,
-};
+  useFrame(({ gl, camera }) => {
+    gl.shadowMap.autoUpdate = frame.current++ % shadowInterval === 0;
+    const key = keyRef.current;
+    const rim = rimRef.current;
+    const hemi = hemiRef.current;
+    const ambient = ambientRef.current;
+    const sun = sunRef.current;
+    if (!key || !rim || !hemi || !ambient || !sun) return;
 
-export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = ({
-  isIncidentActive,
-  isResolved,
-  theme = 'sunrise',
-}) => {
-  const sunLightRef = useRef<THREE.DirectionalLight>(null);
-  const ambientLightRef = useRef<THREE.AmbientLight>(null);
-  const hemiLightRef = useRef<THREE.HemisphereLight>(null);
-  const skyMatRef = useRef<THREE.ShaderMaterial>(null);
+    applyMood(skyMaterial.uniforms, live);
+    gl.toneMappingExposure = live.exposure;
+    fogRef.current?.color.copy(live.fog);
 
-  const uniforms = useMemo(() => {
-    return {
-      topColor: { value: new THREE.Color('#0284c7') },
-      midColor: { value: new THREE.Color('#7dd3fc') },
-      bottomColor: { value: new THREE.Color('#fed7aa') },
-      groundColor: { value: new THREE.Color('#bae6fd') },
-      sunColor: { value: new THREE.Color('#fef08a') },
-      sunPosition: { value: new THREE.Vector3(50, 32, -30).normalize() },
-      offset: { value: 20 },
-      exponent: { value: 0.7 },
-    };
-  }, []);
+    key.color.copy(live.key);
+    key.intensity = live.keyIntensity;
+    rim.color.copy(live.rim);
+    rim.intensity = live.rimIntensity;
+    hemi.color.copy(live.hemiSky);
+    hemi.groundColor.copy(live.hemiGround);
+    hemi.intensity = live.hemiIntensity;
+    ambient.color.copy(live.ambient);
+    ambient.intensity = live.ambientIntensity;
 
-  useFrame((_, delta) => {
-    if (skyMatRef.current) {
-      const u = skyMatRef.current.uniforms;
-
-      if (isIncidentActive && !isResolved) {
-        // Storm Sky: Deep Charcoal Indigo & Volcanic Crimson Horizon
-        u.topColor.value.lerp(new THREE.Color('#090d16'), delta * 2.5);
-        u.midColor.value.lerp(new THREE.Color('#1e1b4b'), delta * 2.5);
-        u.bottomColor.value.lerp(new THREE.Color('#7f1d1d'), delta * 2.5);
-        u.groundColor.value.lerp(new THREE.Color('#18181b'), delta * 2.5);
-        u.sunColor.value.lerp(new THREE.Color('#ef4444'), delta * 2.5);
-      } else if (isResolved) {
-        // Celebration Bloom
-        u.topColor.value.lerp(new THREE.Color('#0284c7'), delta * 2.5);
-        u.midColor.value.lerp(new THREE.Color('#7dd3fc'), delta * 2.5);
-        u.bottomColor.value.lerp(new THREE.Color('#fef08a'), delta * 2.5);
-        u.groundColor.value.lerp(new THREE.Color('#bae6fd'), delta * 2.5);
-        u.sunColor.value.lerp(new THREE.Color('#ffffff'), delta * 2.5);
-      } else {
-        if (theme === 'night') {
-          // Night: Deep Cosmic Sapphire & Silver Moonlight
-          u.topColor.value.lerp(new THREE.Color('#020617'), delta * 2);
-          u.midColor.value.lerp(new THREE.Color('#0b1329'), delta * 2);
-          u.bottomColor.value.lerp(new THREE.Color('#1e1b4b'), delta * 2);
-          u.groundColor.value.lerp(new THREE.Color('#020617'), delta * 2);
-          u.sunColor.value.lerp(new THREE.Color('#93c5fd'), delta * 2);
-        } else if (theme === 'daylight') {
-          // Daylight: Bright Azure, Cyan, Warm White Sun
-          u.topColor.value.lerp(new THREE.Color('#0284c7'), delta * 2);
-          u.midColor.value.lerp(new THREE.Color('#38bdf8'), delta * 2);
-          u.bottomColor.value.lerp(new THREE.Color('#bae6fd'), delta * 2);
-          u.groundColor.value.lerp(new THREE.Color('#f0f9ff'), delta * 2);
-          u.sunColor.value.lerp(new THREE.Color('#ffffff'), delta * 2);
-        } else {
-          // Golden Hour / Sunset (Matching Reference Image)
-          u.topColor.value.lerp(new THREE.Color('#0284c7'), delta * 2);
-          u.midColor.value.lerp(new THREE.Color('#7dd3fc'), delta * 2);
-          u.bottomColor.value.lerp(new THREE.Color('#fed7aa'), delta * 2);
-          u.groundColor.value.lerp(new THREE.Color('#fde68a'), delta * 2);
-          u.sunColor.value.lerp(new THREE.Color('#fef08a'), delta * 2);
-        }
-      }
-    }
-
-    if (sunLightRef.current && ambientLightRef.current && hemiLightRef.current) {
-      if (isIncidentActive && !isResolved) {
-        sunLightRef.current.color.lerp(new THREE.Color('#f87171'), delta * 2);
-        sunLightRef.current.intensity = THREE.MathUtils.lerp(sunLightRef.current.intensity, 1.2, delta * 2);
-        ambientLightRef.current.color.lerp(new THREE.Color('#1e1b4b'), delta * 2);
-        ambientLightRef.current.intensity = THREE.MathUtils.lerp(ambientLightRef.current.intensity, 0.4, delta * 2);
-        hemiLightRef.current.color.lerp(new THREE.Color('#ef4444'), delta * 2);
-        hemiLightRef.current.groundColor.lerp(new THREE.Color('#18181b'), delta * 2);
-      } else if (isResolved) {
-        sunLightRef.current.color.lerp(new THREE.Color('#fffbeb'), delta * 2);
-        sunLightRef.current.intensity = THREE.MathUtils.lerp(sunLightRef.current.intensity, 2.8, delta * 2);
-        ambientLightRef.current.color.lerp(new THREE.Color('#f0f9ff'), delta * 2);
-        ambientLightRef.current.intensity = THREE.MathUtils.lerp(ambientLightRef.current.intensity, 1.1, delta * 2);
-        hemiLightRef.current.color.lerp(new THREE.Color('#bae6fd'), delta * 2);
-        hemiLightRef.current.groundColor.lerp(new THREE.Color('#fef3c7'), delta * 2);
-      } else {
-        if (theme === 'night') {
-          sunLightRef.current.color.lerp(new THREE.Color('#bfdbfe'), delta * 2);
-          sunLightRef.current.intensity = THREE.MathUtils.lerp(sunLightRef.current.intensity, 0.9, delta * 2);
-          ambientLightRef.current.color.lerp(new THREE.Color('#0f172a'), delta * 2);
-          ambientLightRef.current.intensity = THREE.MathUtils.lerp(ambientLightRef.current.intensity, 0.5, delta * 2);
-          hemiLightRef.current.color.lerp(new THREE.Color('#38bdf8'), delta * 2);
-          hemiLightRef.current.groundColor.lerp(new THREE.Color('#020617'), delta * 2);
-        } else if (theme === 'daylight') {
-          sunLightRef.current.color.lerp(new THREE.Color('#ffffff'), delta * 2);
-          sunLightRef.current.intensity = THREE.MathUtils.lerp(sunLightRef.current.intensity, 2.5, delta * 2);
-          ambientLightRef.current.color.lerp(new THREE.Color('#e0f2fe'), delta * 2);
-          ambientLightRef.current.intensity = THREE.MathUtils.lerp(ambientLightRef.current.intensity, 1.0, delta * 2);
-          hemiLightRef.current.color.lerp(new THREE.Color('#38bdf8'), delta * 2);
-          hemiLightRef.current.groundColor.lerp(new THREE.Color('#bae6fd'), delta * 2);
-        } else {
-          // Warm Golden Sunset Sunlight (Matching Reference Image)
-          sunLightRef.current.color.lerp(new THREE.Color('#fff7ed'), delta * 2);
-          sunLightRef.current.intensity = THREE.MathUtils.lerp(sunLightRef.current.intensity, 2.6, delta * 2);
-          ambientLightRef.current.color.lerp(new THREE.Color('#fef3c7'), delta * 2);
-          ambientLightRef.current.intensity = THREE.MathUtils.lerp(ambientLightRef.current.intensity, 0.95, delta * 2);
-          hemiLightRef.current.color.lerp(new THREE.Color('#7dd3fc'), delta * 2);
-          hemiLightRef.current.groundColor.lerp(new THREE.Color('#fed7aa'), delta * 2);
-        }
-      }
-    }
+    // The sky is infinitely far away, so dome and sun travel with the camera
+    skyRef.current?.position.copy(camera.position);
+    sun.visible = live.sunDisc > 0.01;
+    sun.position.copy(live.sunDirection).multiplyScalar(SUN_DISTANCE);
+    // Above 1 on purpose: the core is one of the few things allowed to bloom
+    sun.material.color.copy(live.sun).multiplyScalar(6 * live.sunDisc);
   });
-
-  const fogColor = useMemo(() => {
-    if (isIncidentActive && !isResolved) return '#090d16';
-    if (isResolved) return '#bae6fd';
-    if (theme === 'night') return '#0b1329';
-    if (theme === 'daylight') return '#bae6fd';
-    return '#fde68a';
-  }, [isIncidentActive, isResolved, theme]);
 
   return (
     <>
-      {/* 360-Degree Atmospheric Celestial Sky Dome */}
-      <mesh scale={[-1, 1, 1]}>
-        <sphereGeometry args={[450, 36, 24]} />
-        <shaderMaterial
-          ref={skyMatRef}
-          vertexShader={SkyDomeShader.vertexShader}
-          fragmentShader={SkyDomeShader.fragmentShader}
-          uniforms={uniforms}
-          side={THREE.BackSide}
-          depthWrite={false}
-        />
-      </mesh>
+      <group ref={skyRef}>
+        <mesh material={skyMaterial} renderOrder={-2} frustumCulled={false}>
+          <sphereGeometry args={[450, 36, 24]} />
+        </mesh>
+        <sprite ref={sunRef} scale={[260, 260, 1]} renderOrder={-1}>
+          <spriteMaterial map={glowTexture} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} transparent />
+        </sprite>
+      </group>
 
-      {/* Visible Golden Sun Disc with Warm Sunset Glow (Matching Reference Image) */}
-      {theme !== 'night' && !isIncidentActive && (
-        <group position={[50, 32, -30]}>
-          {/* Radiant Sun Sphere */}
-          <mesh>
-            <sphereGeometry args={[4.8, 32, 32]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-          {/* Golden Sun Corona Disc */}
-          <mesh rotation={[0, -Math.PI / 4, 0]}>
-            <ringGeometry args={[4.6, 9.5, 32]} />
-            <meshBasicMaterial
-              color="#fef08a"
-              transparent
-              opacity={0.55}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <mesh rotation={[0, -Math.PI / 4, 0]}>
-            <ringGeometry args={[9.5, 16.0, 32]} />
-            <meshBasicMaterial
-              color="#fb923c"
-              transparent
-              opacity={0.25}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        </group>
-      )}
-
-      {/* Night Sky Stars */}
-      {theme === 'night' && !isIncidentActive && (
-        <Stars
-          radius={280}
-          depth={60}
-          count={3500}
-          factor={4}
-          saturation={0}
-          fade
-          speed={0.8}
-        />
-      )}
-
-      {/* Primary Directional Sun Light (Shining from Upper Right) */}
+      {/* Sun or moon from the upper front left, so the faces towards the camera are lit.
+          The shadow frustum hugs the archipelago: radius 34, seen from 34 degrees up. */}
       <directionalLight
-        ref={sunLightRef}
-        position={[50, 35, -25]}
+        ref={keyRef}
+        position={KEY_POSITION}
         castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-near={0.5}
-        shadow-camera-far={220}
-        shadow-camera-left={-50}
-        shadow-camera-right={50}
-        shadow-camera-top={50}
-        shadow-camera-bottom={-50}
-        shadow-bias={-0.0003}
+        shadow-camera-near={8}
+        shadow-camera-far={96}
+        shadow-camera-left={-35}
+        shadow-camera-right={35}
+        shadow-camera-top={28}
+        shadow-camera-bottom={-24}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.05}
+        shadow-radius={2.5}
       />
 
-      {/* Tropospheric Diffuse Ambient Light */}
-      <ambientLight ref={ambientLightRef} intensity={0.95} color="#fef3c7" />
+      {/* Rim from the back right */}
+      <directionalLight ref={rimRef} position={[50, 24, -58]} />
 
-      {/* Hemispheric Sky-to-Cloud Bounce Light */}
-      <hemisphereLight
-        ref={hemiLightRef}
-        args={['#7dd3fc', '#fed7aa', 0.9]}
-      />
+      {/* Cool, low fill: most ambient light now comes from the environment map */}
+      <hemisphereLight ref={hemiRef} />
+      <ambientLight ref={ambientRef} />
 
-      {/* Horizon Fill Light */}
-      <directionalLight
-        position={[-35, 15, -35]}
-        color={
-          isIncidentActive && !isResolved
-            ? '#991b1b'
-            : theme === 'night'
-            ? '#38bdf8'
-            : '#ffedd5'
-        }
-        intensity={theme === 'night' ? 0.4 : 0.65}
-      />
-
-      {/* Soft Depth Fog */}
-      <fog attach="fog" args={[fogColor, 50, 300]} />
+      <fog ref={fogRef} attach="fog" args={['#ffffff', 50, 250]} />
     </>
   );
 };
