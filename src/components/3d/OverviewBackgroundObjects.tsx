@@ -1,13 +1,13 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Float } from '@react-three/drei';
 import * as THREE from 'three';
-import { CloudTheme } from '../../types';
+import { glassMaterial } from './materials';
+import { DYNAMIC, StaticBatch } from './StaticBatch';
 
 interface OverviewBackgroundObjectsProps {
   isIncidentActive?: boolean;
   isResolved?: boolean;
-  theme?: CloudTheme;
 }
 
 // 1. Orbital Cloud Satellite (Communication & SRE Telemetry)
@@ -51,16 +51,17 @@ const CloudSatellite: React.FC<{
 
   return (
     <group ref={groupRef} position={position} rotation={rotation} scale={[scale, scale, scale]}>
+      <StaticBatch>
       {/* Central Satellite Body */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[1.2, 1.0, 1.8]} />
-        <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.2} />
+        <meshStandardMaterial color="#9aa2ad" metalness={1} roughness={0.4} />
       </mesh>
 
       {/* Gold Thermal Blanket Foil Accents */}
       <mesh position={[0, 0.52, 0]}>
         <boxGeometry args={[1.15, 0.06, 1.7]} />
-        <meshStandardMaterial color="#f59e0b" metalness={0.9} roughness={0.25} />
+        <meshStandardMaterial color="#ecc878" metalness={1} roughness={0.35} />
       </mesh>
 
       {/* Solar Panel Wing Arrays (Left & Right) */}
@@ -68,17 +69,11 @@ const CloudSatellite: React.FC<{
       <group position={[-2.4, 0, 0]}>
         <mesh position={[1.1, 0, 0]}>
           <cylinderGeometry args={[0.04, 0.04, 1.0, 6]} />
-          <meshStandardMaterial color="#64748b" metalness={0.8} />
+          <meshStandardMaterial color="#9aa2ad" metalness={1} roughness={0.4} />
         </mesh>
         <mesh>
           <boxGeometry args={[2.0, 0.05, 1.2]} />
-          <meshStandardMaterial
-            color="#0284c7"
-            emissive="#0369a1"
-            emissiveIntensity={0.6}
-            metalness={0.85}
-            roughness={0.2}
-          />
+          <primitive object={glassMaterial} attach="material" />
         </mesh>
         {/* Photovoltaic Grid Tracery */}
         <mesh position={[0, 0.03, 0]}>
@@ -91,17 +86,11 @@ const CloudSatellite: React.FC<{
       <group position={[2.4, 0, 0]}>
         <mesh position={[-1.1, 0, 0]}>
           <cylinderGeometry args={[0.04, 0.04, 1.0, 6]} />
-          <meshStandardMaterial color="#64748b" metalness={0.8} />
+          <meshStandardMaterial color="#9aa2ad" metalness={1} roughness={0.4} />
         </mesh>
         <mesh>
           <boxGeometry args={[2.0, 0.05, 1.2]} />
-          <meshStandardMaterial
-            color="#0284c7"
-            emissive="#0369a1"
-            emissiveIntensity={0.6}
-            metalness={0.85}
-            roughness={0.2}
-          />
+          <primitive object={glassMaterial} attach="material" />
         </mesh>
         {/* Photovoltaic Grid Tracery */}
         <mesh position={[0, 0.03, 0]}>
@@ -111,17 +100,19 @@ const CloudSatellite: React.FC<{
       </group>
 
       {/* Parabolic Antenna Dish (Tracking ground cloud stations) */}
-      <group ref={dishRef} position={[0, -0.6, 0.4]}>
+      <group ref={dishRef} userData={DYNAMIC} position={[0, -0.6, 0.4]}>
         <mesh rotation={[Math.PI / 4, 0, 0]}>
           <cylinderGeometry args={[0.65, 0.08, 0.25, 16]} />
-          <meshStandardMaterial color="#e2e8f0" metalness={0.6} roughness={0.3} />
+          <meshStandardMaterial color="#e2e5e8" roughness={0.5} />
         </mesh>
         {/* Antenna Feed Horn Spire */}
         <mesh position={[0, -0.2, 0.35]}>
           <cylinderGeometry args={[0.02, 0.02, 0.5, 6]} />
-          <meshStandardMaterial color="#f59e0b" metalness={0.9} />
+          <meshStandardMaterial color="#ecc878" metalness={1} roughness={0.3} />
         </mesh>
       </group>
+
+      </StaticBatch>
 
       {/* Telemetry Status Beacon LED */}
       <mesh position={[0, 0.58, -0.7]}>
@@ -181,13 +172,7 @@ const CloudArchitectureNode: React.FC<{
         {/* Inner Glowing Microservice Data Core */}
         <mesh ref={coreRef}>
           <boxGeometry args={[0.9, 0.9, 0.9]} />
-          <meshStandardMaterial
-            color={color}
-            emissive={wireColor}
-            emissiveIntensity={1.4}
-            roughness={0.2}
-            metalness={0.8}
-          />
+          <meshStandardMaterial color={color} emissive={wireColor} emissiveIntensity={0.9} roughness={0.35} />
         </mesh>
 
         {/* Orbiting Telemetry Rings */}
@@ -225,19 +210,19 @@ const CloudRelayDrone: React.FC<{
       {/* Sleek Aerodynamic Fuselage */}
       <mesh>
         <cylinderGeometry args={[0.3, 0.45, 2.2, 10]} />
-        <meshStandardMaterial color="#f8fafc" metalness={0.6} roughness={0.3} />
+        <meshStandardMaterial color="#eceff2" roughness={0.45} />
       </mesh>
 
       {/* Aerodynamic Forward Dome */}
       <mesh position={[0, 1.1, 0]}>
         <sphereGeometry args={[0.3, 10, 10]} />
-        <meshStandardMaterial color="#0284c7" emissive="#0284c7" emissiveIntensity={0.6} />
+        <primitive object={glassMaterial} attach="material" />
       </mesh>
 
       {/* Communication Wing Relays */}
       <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
         <boxGeometry args={[0.08, 4.2, 0.6]} />
-        <meshStandardMaterial color="#e2e8f0" metalness={0.7} roughness={0.3} />
+        <meshStandardMaterial color="#e2e5e8" roughness={0.5} />
       </mesh>
 
       {/* Twin Lift Nacelles & Holographic Spin Discs */}
@@ -341,7 +326,7 @@ export const OverviewBackgroundObjects: React.FC<OverviewBackgroundObjectsProps>
 
       {/* =========================================================================
           3. HIGH-ALTITUDE CELESTIAL CLOUD RELAY DRONE
-          Cruises peacefully across the distant sunrise clouds
+          Cruises peacefully across the distant clouds
           ========================================================================= */}
       <CloudRelayDrone position={[14, 22, -45]} scale={1.1} />
     </group>

@@ -1,30 +1,36 @@
 import type { CloudTheme } from '../types';
 
-/**
- * Determines the atmospheric theme based on the viewer's current local timezone / time of day.
- * - Sunrise (Dawn & Golden Hour): 05:00 - 08:59 and 17:00 - 19:59
- * - Daylight (Bright Sun & Clear Sky): 09:00 - 16:59
- * - Night (Starry Sky & Illuminated Monuments): 20:00 - 04:59
- */
-export function getTimezoneBasedTheme(): CloudTheme {
-  const hour = new Date().getHours();
+const STORAGE_KEY = 'cloudverse-theme';
 
-  if ((hour >= 5 && hour < 9) || (hour >= 17 && hour < 20)) {
-    return 'sunrise';
-  } else if (hour >= 9 && hour < 17) {
-    return 'daylight';
-  } else {
-    return 'night';
+/** Accepts today's names and those of older links and visits, when there was also a sunrise view. */
+function parseTheme(value: string | null): CloudTheme | null {
+  if (value === 'night') return 'night';
+  return value === 'day' || value === 'daylight' || value === 'sunrise' ? 'daylight' : null;
+}
+
+function readSavedTheme() {
+  try {
+    return parseTheme(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return null; // Storage is blocked
   }
 }
 
-/**
- * Returns a descriptive label for the detected timezone period.
- */
-export function getTimezonePeriodLabel(): string {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 9) return 'Sunrise / Dawn';
-  if (hour >= 9 && hour < 17) return 'Daylight';
-  if (hour >= 17 && hour < 20) return 'Sunset / Golden Hour';
-  return 'Night';
+export function saveTheme(theme: CloudTheme) {
+  try {
+    localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    // Storage is blocked: the choice lasts until the page is closed
+  }
+}
+
+/** Day from 06:00 to 18:00 in Colombo, wherever the visitor is. */
+export function getColomboTheme(now = new Date()): CloudTheme {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', hour: '2-digit', hourCycle: 'h23' }).format(now));
+  return hour >= 6 && hour < 18 ? 'daylight' : 'night';
+}
+
+/** A link's `?theme=` wins, then the visitor's last choice, then the time in Colombo. */
+export function getInitialTheme(): CloudTheme {
+  return parseTheme(new URLSearchParams(window.location.search).get('theme')) ?? readSavedTheme() ?? getColomboTheme();
 }

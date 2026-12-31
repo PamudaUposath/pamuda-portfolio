@@ -15,8 +15,8 @@ export const LoadingBackground: React.FC = () => {
       {/* 2. Top-Left Cosmic Starlight Shimmer */}
       <div className="absolute top-0 left-0 w-2/5 h-1/2 bg-gradient-to-br from-indigo-950/60 via-purple-900/20 to-transparent pointer-events-none animate-starlight" />
 
-      {/* 3. Top-Right Radiant Sunrise Flare */}
-      <div className="absolute top-0 right-0 w-1/2 h-2/3 bg-radial from-amber-400/25 via-orange-500/10 to-transparent pointer-events-none animate-sunrise-flare" />
+      {/* 3. Top-Right Radiant Sun Flare */}
+      <div className="absolute top-0 right-0 w-1/2 h-2/3 bg-radial from-amber-400/25 via-orange-500/10 to-transparent pointer-events-none animate-sun-flare" />
 
       {/* 4. Atmospheric Layered Floating Clouds (Drifting Motes) */}
       <div

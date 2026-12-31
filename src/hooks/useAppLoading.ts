@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ISLANDS } from '../data/islands';
 import { navigationConfig } from '../data/navigationConfig';
 import { projects } from '../data/projects';
@@ -7,6 +7,8 @@ import { experiences } from '../data/experience';
 import { achievements } from '../data/achievements';
 import { educations } from '../data/education';
 import { journalArticles } from '../data/journal';
+import { isWebGLAvailable } from '../utils/webgl';
+import { worldLoading } from '../utils/worldLoading';
 
 export interface LoadingStageInfo {
   id: string;
@@ -51,140 +53,80 @@ export interface AppLoadingState {
   retry: () => void;
 }
 
+/** Throws when a dataset the world is built from is missing. */
+function verifyData() {
+  if (!Array.isArray(ISLANDS) || ISLANDS.length < 11 || !ISLANDS.some((i) => i.id === 'home')) {
+    throw new Error('Celestial archipelago configuration incomplete.');
+  }
+  if (!navigationConfig?.top || !navigationConfig.bottom) {
+    throw new Error('Navigation HUD architecture corrupted.');
+  }
+  const isComplete =
+    [projects, experiences, achievements, educations, journalArticles].every((list) => list.length > 0) &&
+    Object.keys(skills).length > 0;
+  if (!isComplete) throw new Error('Portfolio record datasets failed to initialize.');
+}
+
+function checkStart(): string | null {
+  if (!isWebGLAvailable()) return 'WebGL 3D hardware acceleration is unavailable in your browser.';
+  try {
+    verifyData();
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : 'Unknown initialization error occurred.';
+  }
+}
+
+/** Percentages reached once code, assets, shaders and first frames are done. */
+const START = 6;
+const CODE = 34;
+const ASSETS = 66;
+const COMPILED = 94;
+
+/** Loading state of the real 3D world: download, textures, shader compilation, first frames. */
 export function useAppLoading(): AppLoadingState {
-  const [progress, setProgress] = useState<number>(12);
-  const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
-  const [isReady, setIsReady] = useState<boolean>(false);
-  const [webGLSupported, setWebGLSupported] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const { code, assets, compiled, ready, failed } = useSyncExternalStore(worldLoading.subscribe, worldLoading.get);
+  const [startError] = useState(checkStart);
+  const [progress, setProgress] = useState(START);
+  const [isReady, setIsReady] = useState(false);
 
-  const highestProgressRef = useRef<number>(12);
+  const error = startError ?? (failed ? 'The 3D world could not be started on this device.' : null);
 
-  const updateProgress = useCallback((val: number) => {
-    // Strictly monotonic: progress never moves backwards
-    if (val > highestProgressRef.current) {
-      highestProgressRef.current = Math.min(100, Math.round(val));
-      setProgress(highestProgressRef.current);
-    }
-  }, []);
+  let reached = START;
+  let limit = CODE - 4;
+  if (code) {
+    reached = CODE + (ASSETS - CODE) * assets;
+    limit = assets < 1 ? reached + 4 : COMPILED - 4;
+  }
+  if (compiled) reached = limit = COMPILED;
+  if (ready) reached = limit = 100;
 
-  const runLoadingSequence = useCallback(async () => {
-    try {
-      setError(null);
-      highestProgressRef.current = 10;
-      setProgress(10);
-      setCurrentStageIndex(0);
-      setIsReady(false);
-
-      // ==================== STAGE 1: PREPARING CLOUD ENVIRONMENT ====================
-      // 1. Hardware WebGL Acceleration Check
-      const testCanvas = document.createElement('canvas');
-      const gl =
-        testCanvas.getContext('webgl2') ||
-        testCanvas.getContext('webgl') ||
-        testCanvas.getContext('experimental-webgl');
-
-      if (!gl) {
-        setWebGLSupported(false);
-        setError('WebGL 3D hardware acceleration is unavailable in your browser.');
-        return;
-      }
-      setWebGLSupported(true);
-      updateProgress(18);
-
-      // 2. Preload critical visual assets
-      await Promise.allSettled([
-        new Promise<void>((resolve) => {
-          const img = new Image();
-          img.src = '/cinematic_loading_bg.jpg';
-          img.onload = () => resolve();
-          img.onerror = () => resolve(); // Non-blocking fallback
-        }),
-        new Promise<void>((resolve) => {
-          const logo = new Image();
-          logo.src = '/favicon.png';
-          logo.onload = () => resolve();
-          logo.onerror = () => resolve();
-        }),
-      ]);
-      updateProgress(26);
-
-      // Transition to Stage 2
-      setCurrentStageIndex(1);
-
-      // ==================== STAGE 2: BUILDING ISLANDS ====================
-      // Verify all 11 islands exist with correct coordinates and 3D configuration
-      if (!Array.isArray(ISLANDS) || ISLANDS.length < 11) {
-        throw new Error('Celestial archipelago configuration incomplete.');
-      }
-      // Brief yield to allow browser layout & GPU shader pipeline initialization
-      await new Promise((r) => setTimeout(r, 220));
-      updateProgress(48);
-
-      // Verify Home Island & Colombo Lotus Tower data integrity
-      const homeIsland = ISLANDS.find((i) => i.id === 'home');
-      if (!homeIsland) {
-        throw new Error('Home Island (Colombo, Sri Lanka) configuration missing.');
-      }
-      updateProgress(58);
-
-      // Transition to Stage 3
-      setCurrentStageIndex(2);
-
-      // ==================== STAGE 3: SETTING UP NAVIGATION ====================
-      // Validate Top Navigation & Bottom Dock configs
-      if (!navigationConfig || !navigationConfig.top || !navigationConfig.bottom) {
-        throw new Error('Navigation HUD architecture corrupted.');
-      }
-      await new Promise((r) => setTimeout(r, 180));
-      updateProgress(74);
-
-      // Transition to Stage 4
-      setCurrentStageIndex(3);
-
-      // ==================== STAGE 4: LOADING PORTFOLIO DATA ====================
-      // Validate full verified portfolio datasets
-      const dataVerified =
-        Array.isArray(projects) && projects.length > 0 &&
-        typeof skills === 'object' && Object.keys(skills).length > 0 &&
-        Array.isArray(experiences) && experiences.length > 0 &&
-        Array.isArray(achievements) && achievements.length > 0 &&
-        Array.isArray(educations) && educations.length > 0 &&
-        Array.isArray(journalArticles) && journalArticles.length > 0;
-
-      if (!dataVerified) {
-        throw new Error('Portfolio record datasets failed to initialize.');
-      }
-      await new Promise((r) => setTimeout(r, 180));
-      updateProgress(89);
-
-      // Transition to Stage 5
-      setCurrentStageIndex(4);
-
-      // ==================== STAGE 5: ALMOST THERE... ====================
-      updateProgress(96);
-      await new Promise((r) => setTimeout(r, 200));
-      updateProgress(100);
-
-      // Allow visitor a moment to view the 100% completion state before smooth transition
-      await new Promise((r) => setTimeout(r, 250));
-      setIsReady(true);
-    } catch (err: unknown) {
-      console.error('Pamuda’s World loading error:', err);
-      setError(err instanceof Error ? err.message : 'Unknown initialization error occurred.');
-    }
-  }, [updateProgress]);
-
+  // Catch up with the real state; while one long step runs, creep towards but never past its end
   useEffect(() => {
-    runLoadingSequence();
-  }, [runLoadingSequence]);
+    if (error) return;
+    const timer = window.setInterval(() => {
+      setProgress((shown) => {
+        if (shown < reached) return Math.min(reached, shown + Math.max(1, (reached - shown) * 0.25));
+        return shown < limit ? shown + (limit - shown) * 0.012 : shown;
+      });
+    }, 40);
+    return () => window.clearInterval(timer);
+  }, [reached, limit, error]);
+
+  const isComplete = progress >= 100;
+  useEffect(() => {
+    if (!isComplete) return;
+    // A moment to see the finished bar
+    const timer = window.setTimeout(() => setIsReady(true), 250);
+    return () => window.clearTimeout(timer);
+  }, [isComplete]);
 
   return {
-    progress,
-    currentStageIndex,
+    progress: Math.round(progress),
+    currentStageIndex: progress < 20 ? 0 : progress < ASSETS ? 1 : progress < 78 ? 2 : progress < COMPILED ? 3 : 4,
     isReady,
-    webGLSupported,
+    webGLSupported: startError === null,
     error,
-    retry: runLoadingSequence,
+    retry: () => window.location.reload(),
   };
 }

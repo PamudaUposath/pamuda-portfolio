@@ -124,7 +124,7 @@ export const CloudSkillsConsole: React.FC<CloudSkillsConsoleProps> = ({
               <div className="font-display font-extrabold text-base sm:text-lg text-white flex items-center gap-2">
                 Interactive Cloud Skills Console
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40">
-                  80+ Verified Technologies
+                  {Object.values(skills).flat().length} Verified Technologies
                 </span>
               </div>
               <div className="text-xs text-slate-400">
@@ -149,7 +149,7 @@ export const CloudSkillsConsole: React.FC<CloudSkillsConsoleProps> = ({
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Search 80+ technologies..."
+              placeholder="Search technologies..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 transition"

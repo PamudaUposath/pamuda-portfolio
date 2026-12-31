@@ -65,7 +65,7 @@
   }
 }
 
-@keyframes sunriseFlarePulse {
+@keyframes sunFlarePulse {
   0%, 100% {
     opacity: 0.55;
     transform: scale(1);
@@ -109,8 +109,8 @@
   animation: starlightShimmer 4s ease-in-out infinite;
 }
 
-.animate-sunrise-flare {
-  animation: sunriseFlarePulse 6s ease-in-out infinite;
+.animate-sun-flare {
+  animation: sunFlarePulse 6s ease-in-out infinite;
 }
 
 .progress-scan-gradient {
@@ -125,7 +125,7 @@
   .animate-island-float,
   .animate-cyan-glow,
   .animate-starlight,
-  .animate-sunrise-flare,
+  .animate-sun-flare,
   .progress-scan-gradient {
     animation: none !important;
   }

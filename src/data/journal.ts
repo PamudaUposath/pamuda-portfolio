@@ -2,6 +2,30 @@ import { JournalArticle } from '../types';
 
 export const journalArticles: JournalArticle[] = [
   {
+    id: 'aws-community-pocketbook-2026',
+    title: 'AWS Community Pocketbook 2026 (Worldwide Edition)',
+    category: 'Publications',
+    date: 'December 2026',
+    readTime: 'Pages 26-27',
+    abstract: 'Featured on pages 26-27 of the first Worldwide Edition, released at AWS re:Invent 2026, sharing my journey as the founding AWS Student Builder Group Leader at the University of Jaffna. A community-driven initiative by AWS Community Philippines, not officially endorsed by AWS.',
+    tags: ['AWS Community', 'Student Builder Group', 'Community Leadership', 'University of Jaffna'],
+    highlights: [
+      'The only contributor from Sri Lanka.',
+      'One of two student community leaders among 20 community voices from 13 countries.'
+    ],
+    link: 'https://go.awsug.ph/pocketbook2026global'
+  },
+  {
+    id: 'kananiyam-aws-cloud-clubs',
+    title: 'AWS Cloud Clubs',
+    category: 'Publications',
+    date: 'March 2026',
+    readTime: 'Kananiyam Vol. 07',
+    abstract: 'Article on AWS Cloud Clubs published in Kananiyam 2026 (Vol. 07, ISSN 3084-8881), the annual newsletter of the Department of Computer Science, University of Jaffna.',
+    tags: ['AWS Cloud Clubs', 'Kananiyam', 'University of Jaffna'],
+    highlights: ['Published in Kananiyam 2026 Vol. 07 (ISSN 3084-8881).']
+  },
+  {
     id: 'microservice-failure-detection-baseline',
     title: 'Impact of Monitoring Baselines on Microservice Failure Detection',
     category: 'Undergraduate Research',
@@ -48,8 +72,7 @@ export const journalArticles: JournalArticle[] = [
       'Architectural breakdown of PyWhatKit automation capabilities for messaging.',
       'Hands-on workflow recipes for scheduled alerts and automated notifications.',
       'Disseminated across university engineering and student developer communities.'
-    ],
-    link: 'https://www.linkedin.com/in/pamuda-uposath-goonatilake'
+    ]
   },
   {
     id: 'kananiyam-tech-meetups',
@@ -64,7 +87,6 @@ export const journalArticles: JournalArticle[] = [
       'In-depth study of physical and hybrid developer meetups across Sri Lanka.',
       'Actionable strategies for student branches to connect with industry practitioners.',
       'Featured in both print (pages 38-39) and digital editions (pages 44-45).'
-    ],
-    link: 'https://www.linkedin.com/in/pamuda-uposath-goonatilake'
+    ]
   }
 ];

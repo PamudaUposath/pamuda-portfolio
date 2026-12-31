@@ -64,7 +64,9 @@ export const IslandModal: React.FC<IslandModalProps> = ({
       getItemDateScore(p.endDate, p.startDate, p.ongoing)
     );
     return list.filter((p) => {
-      const matchesCategory = projectCategory === 'All' || p.category === projectCategory;
+      const matchesCategory =
+        projectCategory === 'All' ||
+        (projectCategory === 'AI' ? [p.title, ...p.tech].some((t) => /\bAI\b|Bedrock/.test(t)) : p.category === projectCategory);
       const matchesSearch =
         projectSearch === '' ||
         p.title.toLowerCase().includes(projectSearch.toLowerCase()) ||
@@ -76,7 +78,7 @@ export const IslandModal: React.FC<IslandModalProps> = ({
 
   const sortedExperiences = useMemo(() => {
     return sortDescByDate(experiences, (e) =>
-      getItemDateScore(e.endDate, e.startDate)
+      getItemDateScore(e.endDate || e.startDate, e.startDate)
     );
   }, []);
 
@@ -85,7 +87,7 @@ export const IslandModal: React.FC<IslandModalProps> = ({
       (e) => e.type === 'leadership' || e.type === 'volunteer'
     );
     const list = leadershipRoles.length > 0 ? leadershipRoles : experiences;
-    return sortDescByDate(list, (e) => getItemDateScore(e.endDate, e.startDate));
+    return sortDescByDate(list, (e) => getItemDateScore(e.endDate || e.startDate, e.startDate));
   }, []);
 
   const sortedAchievements = useMemo(() => {
@@ -372,9 +374,22 @@ export const IslandModal: React.FC<IslandModalProps> = ({
                       </span>
                     </div>
 
+                    <img
+                      src={project.image}
+                      alt={project.title}
+                      loading="lazy"
+                      className="w-full aspect-video object-cover rounded-lg border border-slate-700/80"
+                    />
+
                     <p className="text-xs text-slate-200 leading-relaxed font-normal">
                       {project.description}
                     </p>
+
+                    {project.participants && (
+                      <p className="text-[11px] text-slate-300">
+                        <span className="font-bold">Team:</span> {project.participants.map((p) => p.name).join(', ')}
+                      </p>
+                    )}
 
                     {/* Tech Badges */}
                     <div className="flex flex-wrap gap-1.5">
@@ -471,7 +486,7 @@ export const IslandModal: React.FC<IslandModalProps> = ({
                   Chronological Experience ({sortedExperiences.length})
                 </span>
               </div>
-              {sortedLeadership.map((exp) => (
+              {sortedExperiences.map((exp) => (
                 <div
                   key={exp.id}
                   className="p-4 rounded-xl bg-slate-900 border border-slate-700/80 space-y-2 hover:border-sky-400/50 transition shadow-md"
@@ -484,7 +499,7 @@ export const IslandModal: React.FC<IslandModalProps> = ({
                       </div>
                     </div>
                     <span className="text-[11px] text-slate-300 whitespace-nowrap font-mono font-medium">
-                      {exp.startDate} - {exp.endDate || 'Present'}
+                      {exp.endDate ? `${exp.startDate} - ${exp.endDate}` : exp.startDate}
                     </span>
                   </div>
                   <p className="text-xs text-slate-200 leading-relaxed font-normal">
@@ -511,7 +526,7 @@ export const IslandModal: React.FC<IslandModalProps> = ({
                   Community Leadership & Student Builder Initiatives
                 </span>
               </div>
-              {sortedExperiences.map((exp) => (
+              {sortedLeadership.map((exp) => (
                 <div
                   key={exp.id}
                   className="p-4 rounded-xl bg-slate-900 border border-slate-700/80 space-y-2 hover:border-amber-400/50 transition shadow-md"
@@ -524,7 +539,7 @@ export const IslandModal: React.FC<IslandModalProps> = ({
                       </div>
                     </div>
                     <span className="text-[11px] text-slate-300 whitespace-nowrap font-mono font-medium">
-                      {exp.startDate} - {exp.endDate || 'Present'}
+                      {exp.endDate ? `${exp.startDate} - ${exp.endDate}` : exp.startDate}
                     </span>
                   </div>
                   <p className="text-xs text-slate-200 leading-relaxed font-normal">
@@ -566,6 +581,21 @@ export const IslandModal: React.FC<IslandModalProps> = ({
                   <p className="text-xs text-slate-200 leading-relaxed font-normal">
                     {award.detailedDescription || award.description}
                   </p>
+                  {award.teamMembers && (
+                    <p className="text-[11px] text-slate-300">
+                      <span className="font-bold">Team:</span> {award.teamMembers.join(', ')}
+                    </p>
+                  )}
+                  {(award.link || award.linkedInPost) && (
+                    <a
+                      href={award.link || award.linkedInPost}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-sky-400 hover:text-sky-200 flex items-center gap-1 w-fit"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> View Details
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
@@ -837,6 +867,16 @@ export const IslandModal: React.FC<IslandModalProps> = ({
                     <FileText className="w-4 h-4" /> Download Official CV
                   </a>
                 </div>
+                <div>
+                  <a
+                    href={siteConfig.portfolio2dUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold text-sky-400 hover:text-sky-200 flex items-center gap-1.5 w-fit"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> View 2D Portfolio
+                  </a>
+                </div>
               </div>
 
               {/* Social Links Grid */}
@@ -845,7 +885,7 @@ export const IslandModal: React.FC<IslandModalProps> = ({
                   Network & Builder Profiles
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {Object.entries(siteConfig.social).map(([platform, url]) => (
+                  {Object.entries(siteConfig.social).filter(([, url]) => url).map(([platform, url]) => (
                     <a
                       key={platform}
                       href={url}

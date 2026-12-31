@@ -1,14 +1,28 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
+import * as THREE from 'three';
 import { SkyAtmosphere } from './SkyAtmosphere';
 import { CloudField } from './CloudField';
 import { OverviewBackgroundObjects } from './OverviewBackgroundObjects';
 import { SriLankanArchipelago } from './SriLankanArchipelago';
 import { CameraRig } from './CameraRig';
+import { SceneEnvironment } from './SceneEnvironment';
+import { PostEffects } from './PostEffects';
+import { WaterClock } from './Water';
+import { Warmup } from './Warmup';
+import { DayNight, TintedClouds } from './dayNight';
 import type { IslandId, CloudTheme } from '../../types';
 import { orbitStore, zoomStore } from '../../hooks/useOrbitState';
+import { qualityStore, useQuality } from '../../hooks/useQuality';
+import { worldLoading } from '../../utils/worldLoading';
 
-interface CloudVerseCanvasProps {
+THREE.DefaultLoadingManager.onProgress = (_, loaded, total) => {
+  // More files can be queued while others arrive; the share must not fall
+  worldLoading.update({ assets: Math.max(worldLoading.get().assets, loaded / total) });
+};
+
+export interface CloudVerseCanvasProps {
   activeIsland: IslandId | null;
   onSelectIsland: (id: IslandId) => void;
   isIncidentActive: boolean;
@@ -17,7 +31,8 @@ interface CloudVerseCanvasProps {
   showLabels?: boolean;
   theme?: CloudTheme;
   showHero?: boolean;
-  onDiscoverEasterEgg?: () => void;
+  playIntro?: boolean;
+  onIntroEnd?: () => void;
 }
 
 export const CloudVerseCanvas: React.FC<CloudVerseCanvasProps> = ({
@@ -27,10 +42,14 @@ export const CloudVerseCanvas: React.FC<CloudVerseCanvasProps> = ({
   isResolved,
   onHoverIsland,
   showLabels = true,
-  theme = 'sunrise',
+  theme = 'daylight',
   showHero = false,
-  onDiscoverEasterEgg,
+  playIntro = false,
+  onIntroEnd,
 }) => {
+  const { maxDpr } = useQuality();
+  const [isCompiled, setIsCompiled] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const hoveredIslandRef = useRef<IslandId | null>(null);
   const lastIslandScrollTime = useRef<number>(0);
@@ -84,15 +103,6 @@ export const CloudVerseCanvas: React.FC<CloudVerseCanvasProps> = ({
     };
   }, [activeIsland]);
 
-  const skyColor =
-    isIncidentActive && !isResolved
-      ? '#090d16'
-      : theme === 'night'
-      ? '#020617'
-      : theme === 'daylight'
-      ? '#0284c7'
-      : '#0369a1';
-
   return (
     <div
       ref={containerRef}
@@ -100,52 +110,76 @@ export const CloudVerseCanvas: React.FC<CloudVerseCanvasProps> = ({
     >
       <Canvas
         camera={{ position: [0, 18.5, 48.0], fov: 46, near: 0.1, far: 1400 }}
-        shadows
-        dpr={[1, 1.75]}
+        shadows="percentage"
+        dpr={[1, maxDpr]}
+        frameloop={isCompiled ? 'always' : 'never'}
+        onCreated={({ gl }) => {
+          // Reading shader logs blocks the page while each program compiles
+          gl.debug.checkShaderErrors = import.meta.env.DEV;
+        }}
         gl={{
-          antialias: true,
+          antialias: false, // SMAA runs in PostEffects
           powerPreference: 'high-performance',
-          preserveDrawingBuffer: true,
         }}
       >
-        {/* Sky Background Color */}
-        <color attach="background" args={[skyColor]} />
+        {/* Blends every colour and light between day, night and the incident states */}
+        <DayNight theme={theme} alert={isResolved ? 'resolved' : isIncidentActive ? 'incident' : null} />
 
         {/* Atmospheric Sunlight, Sky & Fog */}
-        <SkyAtmosphere
-          isIncidentActive={isIncidentActive}
-          isResolved={isResolved}
-          theme={theme}
-        />
+        <SkyAtmosphere />
 
-        {/* Billowing Cloud Ocean, Island Cloud Skirts & Motes */}
-        <CloudField
-          isIncidentActive={isIncidentActive}
-          isResolved={isResolved}
-          theme={theme}
-        />
+        {/* Image-Based Lighting for Materials */}
+        <SceneEnvironment />
+
+        <WaterClock />
+
+        {/* Every soft cloud tuft below is a <Cloud> batched into this single draw call */}
+        <TintedClouds>
+        {/* Cloud Sea, Drifting Wisps & Motes */}
+        <CloudField />
 
         {/* Thematic Background Celestial Objects: Cloud Satellites & Microservice Architecture Nodes */}
         <OverviewBackgroundObjects
           isIncidentActive={isIncidentActive}
           isResolved={isResolved}
-          theme={theme}
         />
 
         {/* Sri Lankan-Inspired Sculpted Floating Archipelago */}
         <SriLankanArchipelago
           activeIsland={activeIsland}
           onSelectIsland={onSelectIsland}
-          isIncidentActive={isIncidentActive}
-          isResolved={isResolved}
           onHoverIsland={handleHoverIsland}
           showLabels={showLabels}
-          onDiscoverEasterEgg={onDiscoverEasterEgg}
         />
 
+        </TintedClouds>
+
         {/* Cinematic Camera Rig & Orbit Controls */}
-        <CameraRig activeIsland={activeIsland} showHero={showHero} />
+        <CameraRig activeIsland={activeIsland} showHero={showHero} playIntro={playIntro} onIntroEnd={onIntroEnd} />
+
+        {/* Lens: AO, Bloom, Tone Mapping, Grade, Anti-Aliasing */}
+        <PostEffects activeIsland={activeIsland} />
+
+        {/* Steps quality down when frames get slow, and back up when there is room */}
+        {isReady && (
+          <PerformanceMonitor
+            ms={300}
+            iterations={8}
+            bounds={() => [40, 57]}
+            onDecline={() => qualityStore.step(-1)}
+            onIncline={() => qualityStore.step(1)}
+          />
+        )}
+
+        <Warmup onCompiled={() => setIsCompiled(true)} onReady={() => setIsReady(true)} />
       </Canvas>
+
+      {/* Still image until the first frames are drawn */}
+      <div
+        aria-hidden
+        className={`absolute inset-0 bg-cover bg-center pointer-events-none transition-opacity duration-700 ${isReady ? 'opacity-0' : 'opacity-100'}`}
+        style={{ backgroundImage: 'url(/cinematic_loading_bg.jpg)' }}
+      />
     </div>
   );
 };
